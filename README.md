@@ -11,7 +11,7 @@
 |---|---|
 | `Basic.lean` | `numPaths n = 2^n`——深度 `n` 的决策串有 `2^n` 条 |
 | `Select.lean` | `eq_of_same_at?`（同长位位相同 ⇒ 同一串）、`differs_somewhere`（不同路必差一位） |
-| `Adversary.lean` | 对手下界**骨架**：`adversary_needs_all_bits` 目前用 `sorry`（**未证**） |
+| `Adversary.lean` | 对手下界：只问 `m<n` 位 ⇒ 存在两个与记录一致但不同的世界（**已证，无 `sorry`**；边界＝只针对查询模型） |
 | `STATUS.md` | 逐文件状态与"对外推翻／对内机器核"两栏说明 |
 | `docs/表-域.md` | 五域主干（数学→物理→化学→生物→社会）＋各域内补充 |
 | `docs/表-符号与变式.md` | 符号表与各档最简式 |
@@ -27,8 +27,9 @@
 
 ## 已证 / 未证
 
-- 已证（无 `sorry`）：`Basic.numPaths_eq`、`Pnp.eq_of_same_at?`、`Pnp.differs_somewhere`；
-- 未证（含 `sorry`，**不许当结论引用**）：`Pnp.adversary_needs_all_bits`。
+- 已证（无 `sorry`）：`Basic.numPaths_eq`、`Pnp.eq_of_same_at?`、`Pnp.differs_somewhere`、`Pnp.adversary_needs_all_bits`；
+- 对手下界多带一条前件 `hvalid`（存在长度 `n` 且与记录相容的世界），比骨架少 `hn`；
+- **边界（不许跨过）**：只证「查询模型下必须问满 `n` 位」，**不涉时间**，也不涉「算法不必沿树走」。
 
 ## 许可
 
@@ -88,4 +89,4 @@ AGPL-3.0（与作者另一个仓库一致）。
 
 ## 没做的那一步（明写）
 
-"任何算法都必须沿树走"这件事**没做**：`Adversary.lean` 里只有一个把模型名词定义出来的骨架（`sorry`，未证）；若沿用中文账里的说法，这一步需要先证明"限制能搬出模型"，目前没有。
+「任何算法都必须沿树走」这件事**仍然没做**：`Adversary.lean` 已证的是**查询模型**下界（问不满 `n` 位就有两个一致的世界），它不约束时间，也不排除「算法不沿树走但用别的办法」。账里说这一步需要「先证明限制能搬出模型」，目前没有。
