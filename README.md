@@ -2,7 +2,7 @@
 
 **一个系统能不能继续维持，取决于它从上一刻带来了什么，以及这一刻要付出什么。**
 
-[域表与三角形](docs/表-域.md) · [公式与符号](docs/表-符号与变式.md) · [形式化进度](STATUS.md) · [到 Shoal 参与检验](https://shoal.club/qw321385519/continuityunification)
+[域表与三角形](docs/表-域.md) · [公式与符号](docs/表-符号与变式.md) · [使用方法](docs/统一式怎么用.md) · [动手复算](#动手复算) · [形式化进度](STATUS.md)
 
 ## 从生物的存续问题出发
 
@@ -33,6 +33,8 @@
 
 ## 怎样使用两张表
 
+[域表](docs/表-域.md)先按所求选分支。[符号表第四节](docs/表-符号与变式.md#四符号定义)统一角色、单位和时间窗。比如同样给出 10 J，先要知道它指本拍收入、损耗还是期初储备。
+
 | 你想回答的问题 | 先看哪里 | 做什么 |
 |---|---|---|
 | 两个问题在哪一步开始不同？ | [域表](docs/表-域.md) | 找共同前件，把新条件放到第一次起作用的分支 |
@@ -44,14 +46,30 @@
 
 ## 动手复算
 
-在 [Shoal 工作站](https://shoal.club/qw321385519/continuityunification) 打开路线 [open-research](https://shoal.club/qw321385519/continuityunification/tree/main/routes/open-research)。下载其中的 `replay.py`，用 Python 3 运行。两个参数依次是总轮数和每人的起始储备。
+### 同一组数据，正算和反算
+
+一拍收入 10 J，维持花 6 J，损耗 1 J，还剩 3 J。上拍留下 3 J 的恢复需求，已经消去一半。本拍最多还能承担多少新增损伤？若没有储备提取且时间充足，答案是 **1.5 J**。恰好付清时，恢复开关仍然通过。
+
+进入[复算示例](examples/maintenance/README.md)，用 Python 3.9 或更高版本运行 `python step.py 试题.json`，再运行 `python verify.py`。也可以先看[逐题输出](examples/maintenance/复算.txt)。
+
+### 六轮分配图
+
+在仓库根目录运行 [replay.py](examples/replay.py)。两个参数依次是总轮数和每人的起始储备。
 
 ```sh
-python replay.py 6 1 --show
-python replay.py 6 2 --show
+python examples/replay.py 6 1 --show
+python examples/replay.py 6 2 --show
 ```
 
-第一次应有 8 条通过，第二次有 18 条。加上 `--show` 可看到每条路第一次欠账的轮次。想提交复算、反例或实测结果，请在 [Shoal 问题列表](https://shoal.club/qw321385519/continuityunification/issues) 选择相应任务，附上前提、输入、步骤和结果。
+第一次应有 8 条通过，第二次有 18 条。加上 `--show` 可看到每条路第一次欠账的轮次。
+
+### 什么时候能把两段历史合并？
+
+[双水箱对照](examples/tanks/README.md)从一个三节点网络推导合并条件，再用公开水箱数据比较六种模型。两个时刻的泵电压与下箱读数很接近，下一拍的变化却可能方向相反。保留哪些状态、如何处理溢出的水，会改变预测。文中区分了实际读数、模型估计和事后选择的例子。
+
+### 同一个前件怎样传到多条分支？
+
+[母态与分化框架](docs/母态与分化框架.md)说明起源假说、生成条件和后代反馈的先后关系。[颜色数试算](examples/physics/README.md)则从给定候选出发，用电荷、双光子结构函数和喷注色因子交叉检查。两者分别标明假说和能复算的范围。
 
 ## 本仓库的 Lean 证明
 
@@ -64,7 +82,7 @@ python replay.py 6 2 --show
 
 有界分支树每步最多分成 w 份。若要区分 M 个结果，最坏深度满足 `w^d ≥ M`，故 `d ≥ ⌈log_w M⌉`（w ≥ 2，M ≥ 1）。实际能否达到这个下界，取决于允许怎样划分候选。
 
-这里的对手证明限定在查询模型中，不能推出一般算法的时间下界或 P 与 NP 的关系。Shoal 上的[五档检查](https://shoal.club/qw321385519/continuityunification/tree/main/routes/recurrence-check)是另一项工作，采用有理数份额和整数容量界。
+这里的对手证明限定在查询模型中，不能推出一般算法的时间下界或 P 与 NP 的关系。复算时请记录前提、输入、步骤和结果。也可在 [Shoal 检验点](https://shoal.club/qw321385519/continuityunification/issues) 提交对照。站上的[五档检查](https://shoal.club/qw321385519/continuityunification/tree/main/routes/recurrence-check)是另一项工作，采用有理数份额和整数容量界。
 
 本仓库用 Lean 4.36.0，不需要 Mathlib。安装 elan 后在仓库根目录运行 `lake build`。
 
@@ -79,5 +97,8 @@ python replay.py 6 2 --show
 | 02 | 未来：共存还是灭亡——硅基意识的诞生与结果 | https://doi.org/10.5281/zenodo.24468034 |
 | 04 | P ≤ NP：一个跨域的统一形状 | https://doi.org/10.5281/zenodo.24450310 |
 | 05 | 律的分域：数学 | https://doi.org/10.5281/zenodo.24504539 |
+| 06 | 律的分域：物理——母态假说 | https://doi.org/10.5281/zenodo.25145745 |
+
+论文附表保留发表时的版本。本仓库的两张表继续修订。
 
 [旧版首页与资料目录](https://github.com/raoain/pnp-lean/tree/8a630eb79249c2a4b990435ed538fd9fa4b84f61) · [本仓库的验证范围](STATUS.md)
