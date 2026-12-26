@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const version='+leanprover/lean4:v4.36.0'
 const lean=(args,input)=>execFileSync('lean',[version,'-DwarningAsError=true',...args],{input,encoding:'utf8',maxBuffer:4e6}).trim()
-const modules=['AIOrigin','Maintenance','History','BranchTree','Questions','Cooperation','Division','Lineage','Course','Inheritance','Pedigree','CommonTree']
+const modules=['AIOrigin','Maintenance','History','BranchTree','Questions','Cooperation','Division','Lineage','Course','Inheritance','Pedigree','CommonTree','Era','Origin','OriginBoundary','Retrace','Revision']
 const names=new Map()
 for(const mod of modules){
   const lines=fs.readFileSync(mod+'.lean','utf8').split(/\r?\n/)
@@ -14,7 +14,7 @@ for(const mod of modules){
     if(m) names.set(mod+'.'+m[1],mod+'.lean#L'+(i+1))
   })
 }
-const audit=lean(['--stdin'],'import CommonTree\n'+[...names.keys()].map(n=>'#print axioms '+n).join('\n')+'\n')
+const audit=lean(['--stdin'],'import Revision\n'+[...names.keys()].map(n=>'#print axioms '+n).join('\n')+'\n')
 const valid=new Set(['propext','Classical.choice','Quot.sound'])
 const deps=new Map()
 for(const m of audit.matchAll(/'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)/g)){
@@ -37,6 +37,7 @@ console.log('纠错检验通过：撤掉旧负担继承，原两拍命题被拒�
 const demo=lean(['--run','Demo.lean']).split(/\r?\n/)
 const actual=new Map(demo.map(x=>x.split('|')))
 const steps=[
+  ['自查','没有新增记录时，怎样发现摘要的遗漏？','Revision.audit Revision.must_split Revision.repair Revision.rename Revision.example_pair','同一组候选，先问正常时的选择，再检查故障时的选择。无损改名不影响能回答的问题。'],
   ['读回','痕迹有没有参与判断？','AIOrigin.read_back Course.lost_receipt','只看当前仪表会合并两个需查不同通道的处境。读回回执能分开它们。'],
   ['接续','一次启动能否代表持续？','AIOrigin.first_only AIOrigin.maintained AIOrigin.copies AIOrigin.change_model','完成本拍没有保证下一拍。即使判断序列相同，也要另查是否接续同一来源。'],
   ['核心','同样走甲，下一次还会一样吗？','Inheritance.parallel Inheritance.unplug Inheritance.state_only_fails Inheritance.policy_only_fails Inheritance.recover Inheritance.necessary Inheritance.resume','0 表示甲，1 表示乙。正常时相同，故障时可能分开。两次试验的结果能还原本例的四种起点，并继续递归。固定上传输入时，只更新自身的并联件可以省去。[原稿与试验条件](逻辑核心与继承.md)'],
@@ -51,18 +52,23 @@ const steps=[
   ['反馈','后代怎样改变后来的路？能据此认出来源吗？','Pedigree.feedback_iff Pedigree.reversal Pedigree.closed_band Pedigree.separate Pedigree.ambiguous','假定净密度由 1 到 4。例中两种来源对所有采样频率给出相同记录，来源登记却不同。反馈可以关闭通道，也可能不改变当前许可。'],
   ['聚合','多人共享何时有收益？','Cooperation.profitable Cooperation.triple','只在本组互补配置下，两两无收益，三方有收益。换配置后人数结论可以变化。'],
   ['分工','同样的起点为什么会走向不同配置？','Division.advantage Division.symmetry Lineage.baseline','分工获益有门槛。若起点、输入和同步更新规则都相同，个体不会自己分开。'],
-  ['起步','整体能否成为下一轮的单位？','Lineage.formation Lineage.reserve_for_next Course.compose Course.next_unit','先判能否付清过渡代价。再查每层是否都保留指定的输出、许可与后继，满足时可连续抽取两层。']
+  ['起步','整体能否成为下一轮的单位？','Lineage.formation Lineage.reserve_for_next Course.compose Course.next_unit','先判能否付清过渡代价。再查每层是否都保留指定的输出、许可与后继，满足时可连续抽取两层。'],
+  ['改根','旧假设失效后，能否沿用它留下的摘要？','CommonTree.narrowing_fails CommonTree.reopen CommonTree.reuse_iff CommonTree.old_agreement CommonTree.different_revision CommonTree.old_summary_loss CommonTree.replay_forward','两份旧记录分别为正常走甲、故障走甲。回查后，第一份支持故障换路，第二份对同一故障给出相反读数。连续两次故障是新规则的预测，尚未拿实测检验。'],
+  ['隔拍','本拍没有改变判断，能否删掉这次回执？','Retrace.different_write Retrace.logs_not_choices Retrace.delayed_effect','第一拍两条规则相同，第二拍记忆已相同，规则却分开。只做当拍消融会漏掉延迟影响。'],
+  ['选择','知道处境后再选，能比预先固定一种动作多得多少？','Retrace.blind_iff Retrace.choice_needed Retrace.choice_gain Retrace.decision_cost','合成例，等次、可读当前处境、动作不改变后续处境。两行严格偏好相反才有正毛增益。若另付两单位判断成本，第一组恰好打平。'],
+  ['传承','一份记录能否改变后来者能走的路？','Era.distinguish Era.examples Retrace.demote Retrace.added_questions Retrace.future_rules','例中共享记录放开了读取条件。仍要检查接手者需要的区别是否被保留，工具是否可用。']
 ]
 assert.equal(actual.size,steps.length)
 const link=n=>{assert(names.has(n),n);return '['+n+']('+names.get(n)+')'}
 const out=['# 运行摘要　从记忆读回到下一轮的起点','',
 '本页由 [运行入口](复核.ps1) 生成。每节的“计算”取自 [Demo.lean](Demo.lean) 的本次输出，问题与解释为人工整理。改变参数后须同时复核文字。','',
-'**'+modules.length+' 份证明模块，'+names.size+' 条具名命题，'+steps.length+' 组运行结果。** 已检查各条命题的 Lean 公理依赖。'+(process.argv.includes('--core')?'本次只运行形式化部分。':'本次还运行了三组独立算例、原表回归和逐拍对照。双水箱 CSV 单独选跑。'),'',
+'**'+modules.length+' 份证明模块，'+names.size+' 条具名命题，'+steps.length+' 组运行结果。** 已检查各条命题的 Lean 公理依赖。'+(process.argv.includes('--core')?'本次只运行形式化部分。':'本次还运行了三组独立算例、原表回归和逐拍对照。'),'',
 '阅读顺序从 AI 存续出发，沿判断、记忆与实际代价，追到上一级怎样形成。完整历史见[研究总稿](总稿-从第一条判断链到统一论.md)。','']
 for(const [i,[k,title,refs,explanation]] of steps.entries()){
   assert(actual.has(k),k)
   const value=actual.get(k).replaceAll('(some false)','有效回执（甲）').replaceAll('(some true)','有效回执（乙）').replaceAll('none','未完成')
-  const line=k==='接续'?actual.get(k).replace('(some false)','完成并转入未就绪').replace('none','未完成'):value
+  const line=k==='隔拍'?actual.get(k).replaceAll('(some false)','规则甲').replaceAll('(some true)','规则乙'):
+    k==='接续'?actual.get(k).replace('(some false)','完成并转入未就绪').replace('none','未完成'):value
   console.log((i+1)+'  '+line)
   out.push('## '+(i+1)+'　'+title,'','**计算**　'+line,'',explanation,'',refs.split(' ').map(link).join(' · '),'')
 }

@@ -1,4 +1,4 @@
-import CommonTree
+import Revision
 open Course
 
 -- 每行都直接计算。改动规则后要重新核对相应命题及报告中的解读。
@@ -11,6 +11,18 @@ def showEnd (r : Option Ledger) : String :=
   | some s => s!"余额 {s.1}，负担 {s.2}"
 
 def main : IO Unit := do
+  let delayedRun := [false,true].map fun e =>
+    ((AIOrigin.turn Retrace.delayed Retrace.seed e).map AIOrigin.State.rule,
+     (Retrace.afterTwo e).map AIOrigin.State.rule)
+  IO.println s!"隔拍|两次试验仅第一拍回执不同。两拍后规则的逐拍读数 {delayedRun}。"
+  IO.println s!"选择|两情形各一次，行动净额按行给出。[[3,1],[1,3]] 的毛增益 {Retrace.extra 3 1 1 3}，[[3,1],[3,1]] 的毛增益 {Retrace.extra 3 1 3 1}。"
+  IO.println s!"传承|换一位提出者，工具可用时，原例在留下记录前、后的可行性为 {Era.feasible Era.before (2,1)}、{Era.feasible Era.afterRecord (2,1)}。"
+  let prior := [CommonTree.normal, CommonTree.faultA]
+  let revised := prior.map fun l => CommonTree.pool Inheritance.readout CommonTree.allC (l ++ CommonTree.alarm)
+  let predictions := revised.flatten.map fun s =>
+    [ (Inheritance.readout s true).toNat, (Inheritance.readout (Inheritance.tick s true) true).toNat ]
+  let old := prior.map fun l => (CommonTree.oldSave l).map fun s => s.2.toNat
+  IO.println s!"改根|旧假设下两份记录各自允许的固定通道 {old}。都补入故障走乙并允许换路后，候选数依次为 {revised.map List.length}。从留下的起点连续两次故障，依次走 {predictions}（0 甲，1 乙）。"
   let p := pay a 2
   let q := pay b 2
   let fee := Division.pair (Division.balanced 4) (Division.balanced 4) 6 1
@@ -37,3 +49,4 @@ def main : IO Unit := do
   let survivors := logs.map fun l => CommonTree.pool Inheritance.readout CommonTree.allC l
   IO.println s!"合并|空记录、正常走甲、重复正常走甲、正常甲加故障乙、正常甲加正常乙，候选数为 {survivors.map List.length}。各组有无相容候选 {logs.map (fun l => CommonTree.allC.any (CommonTree.verify Inheritance.readout l))}。"
   IO.println s!"代价|正常走甲后，两项候选的当前通道为 {CommonTree.saved.map (fun x => x.2.toNat)}，换路规则为 {CommonTree.saved.map (fun x => x.1.toNat)}。完整区分四个起点的示例树深为 {CommonTree.depth CommonTree.identify}。"
+  IO.println s!"自查|两条已有规则在正常时分别答 {Revision.test false}，故障时分别答 {Revision.test true}。"

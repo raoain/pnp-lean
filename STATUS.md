@@ -1,9 +1,11 @@
 # 形式化进度与复核范围
 
+[研究过程与解决方法](formal/研究过程.md) · [按时间读推导](formal/从十月重推.md) · [自查与修正的证明](formal/Revision.lean)
+
 | 入口 | 核验内容 | 运行方法 |
 |---|---|---|
 | [根目录](README.md#本仓库的-lean-证明) | 原有 4 条命题，涉及路径计数、串的区别与查询下界 | `lake build` |
-| [递归与分域](formal/运行摘要.md) | 12 个模块的 135 条具名命题，含辅助引理和实例，另有 15 组演示 | `pwsh -NoProfile -File ./formal/复核.ps1 -CoreOnly` |
+| [递归与分域](formal/运行摘要.md) | 17 个模块的 180 条具名命题，含辅助引理和实例，另有 20 组演示 | `pwsh -NoProfile -File ./formal/复核.ps1 -CoreOnly` |
 | [数值复算](formal/README.md) | 加入独立枚举、维持算例与逐拍对照 | `pwsh -NoProfile -File ./formal/复核.ps1` |
 
 两组 Lean 命题分开计数。新增模块使用 Lean 4.36.0 的标准库。脚本检查公理依赖，并在内存中故意删掉一项历史负担，确认两拍反例能检出错误。双水箱原始数据按[数据说明](examples/tanks/README.md)另取。

@@ -184,4 +184,66 @@ theorem same_wave : ¬ enough wave registered := by
   have bad := (exact_goal _ _).mp h false true (fun _ => rfl)
   exact (by decide : registered false ≠ registered true) bad
 
+-- 改动曾被当成共同前提的限制。旧记录的输入与读数口径保持不变。
+-- 仅在旧范围内缩小候选，无法救回已经全被排除的解释。
+theorem narrowing_fails (see : H → Q → Bool) (old smaller : List H)
+    (log : List (Q × Bool)) (sub : ∀ h ∈ smaller, h ∈ old)
+    (failed : pool see old log = []) : pool see smaller log = [] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro h m
+  obtain ⟨hs,ok⟩ := (reverse_iff _ _ _ _).mp m
+  have bad := (reverse_iff see old log h).mpr ⟨sub h hs,ok⟩
+  simp [failed] at bad
+
+-- 新增一支时，旧支可续算；新支须核对旧记录，或用足以代替旧记录的摘要。
+theorem reopen (see : H → Q → Bool) (old extra : List H)
+    (past fresh : List (Q × Bool)) :
+    pool see (old ++ extra) (past ++ fresh) =
+      pool see (pool see old past) fresh ++ pool see (pool see extra past) fresh := by
+  rw [integrate]
+  simp only [pool, List.filter_append]
+
+-- 固定新目标时，检查旧摘要能否直接转用。复用原来的可辨判据。
+theorem reuse_iff {Y : Type} (save : List (Q × Bool) → Y)
+    (see : H → Q → Bool) (revised : List H) :
+    enough (fun log (_ : Unit) => save log) (pool see revised) ↔
+    ∀ x y, save x = save y → pool see revised x = pool see revised y := by
+  rw [exact_goal]
+  constructor
+  · intro ok x y eq
+    exact ok x y (fun _ => eq)
+  · intro ok x y eq
+    exact ok x y (eq ())
+
+-- 沿用上文的同起点独立试验。旧假设允许任选起始通道，但排除了故障换路。
+def fixedRoutes : List Core := [(false,false),(false,true)]
+def oldSave := pool readout fixedRoutes
+def faultA : List (Bool × Bool) := [(true,false)]
+
+theorem old_agreement :
+    oldSave normal = [(false,false)] ∧ oldSave faultA = oldSave normal ∧
+    oldSave (normal ++ alarm) = [] := by decide
+
+-- 两份旧摘要相同且非空。补入完全相同的故障乙记录后，一份可改规则，另一份仍冲突。
+theorem different_revision :
+    pool readout allC (normal ++ alarm) = [(true,false)] ∧
+    pool readout allC (faultA ++ alarm) = [] ∧
+    pool readout allC alarm = [(true,false),(false,true)] := by decide
+
+theorem old_summary_loss :
+    ¬ enough (fun log (_ : Unit) => oldSave log)
+      (fun log => pool readout allC (log ++ alarm)) := by
+  intro ok
+  have e := (exact_goal _ _).mp ok faultA normal (fun _ => old_agreement.2.1)
+  change pool readout allC (faultA ++ alarm) = pool readout allC (normal ++ alarm) at e
+  rw [different_revision.1,different_revision.2.1] at e
+  contradiction
+
+-- 再正推：每个相容的起点在连续两次故障时先到乙，再回甲。
+theorem replay_forward (s : Core) (ok : s ∈ pool readout allC (normal ++ alarm)) :
+    readout s true = true ∧ readout (tick s true) true = false := by
+  rw [different_revision.1,List.mem_singleton] at ok
+  subst s
+  decide
+
 end CommonTree

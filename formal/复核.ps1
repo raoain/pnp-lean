@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $previousPath = $env:LEAN_PATH
 $build = Join-Path ([IO.Path]::GetTempPath()) ('tree-proof-' + [guid]::NewGuid().ToString('N'))
 $version = '+leanprover/lean4:v4.36.0'
-$modules = 'AIOrigin','Maintenance','BranchTree','History','Questions','Cooperation','Division','Lineage','Course','Inheritance','Pedigree','CommonTree'
+$modules = 'AIOrigin','Maintenance','BranchTree','History','Questions','Cooperation','Division','Lineage','Course','Inheritance','Pedigree','CommonTree','Era','Origin','OriginBoundary','Retrace','Revision'
 Push-Location -LiteralPath $PSScriptRoot
 try {
     New-Item -ItemType Directory -Path $build | Out-Null
